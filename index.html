@@ -130,6 +130,35 @@ body.beamer{overflow:auto;--bg:#3a3a3a;--fg:#ffffff}
 .box p{margin:0 0 .5em;font-size:min(1.15vw,2.2vh)}
 .box p.leer{font-family:var(--serif);font-style:italic;opacity:.6}
 .bfuss{font-family:var(--serif);font-style:italic;font-size:min(.85vw,1.6vh);opacity:.6;margin-top:1.6vh}
+
+/* Beamer: mehr Luft */
+body.beamer .btitel{font-size:min(2.05vw,4.2vh);margin:.3vh 0 .6vh}
+body.beamer .bthese{font-size:min(1.4vw,2.7vh)}
+body.beamer .qr svg{width:min(7vw,12.5vh)}
+body.beamer .btabs{margin:2.4vh 0 1.4vh}
+body.beamer .bahn{grid-template-columns:min(23vw,340px) 1fr;padding:1.1vh 0}
+body.beamer .skalab{grid-template-columns:min(23vw,340px) 1fr}
+body.beamer .bname h3{font-size:min(1.3vw,2.5vh)}
+body.beamer .spur{height:min(12vh,118px)}
+body.beamer .kompakt .spur{height:min(8vh,80px)}
+body.beamer .linie{top:66%}
+body.beamer .mitte{top:66%}
+body.beamer .marke{top:66%}
+body.beamer .marke.eins{margin-top:-2px;height:20px;width:5px;border-radius:0 0 3px 3px}
+body.beamer .marke.eins::after{top:21px}
+
+/* Übersicht mit Streuung, aufklappbar */
+body.beamer #bahnen .spur{--ly:57px}
+body.beamer #bahnen .kompakt .spur{--ly:46px}
+body.beamer .linie,body.beamer .mitte,body.beamer .marke,body.beamer .streuung,body.beamer .mpunkt{top:var(--ly)}
+.streuung{position:absolute;height:30px;margin-top:-15px;border-radius:99px;background:var(--c);opacity:.38;transition:left .8s ease,width .8s ease}
+.mpunkt{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--c);border:4px solid var(--bg);box-shadow:0 0 0 3px var(--c);transition:left .8s ease}
+.bahn.klick{cursor:pointer}
+.bahn.klick:hover .bname h3{text-decoration:underline;text-underline-offset:.2em}
+.aufzu{display:block;font-size:.55em;letter-spacing:.08em;opacity:.75;margin-top:.35em;color:var(--fg)}
+.bahn.offen .begr{display:block}
+.bahn.offen{background:color-mix(in srgb,var(--c) 9%,transparent);border-radius:.6em}
+body.beamer .spur{transition:height .3s ease}
 @media (max-width:899px){.bkopf,.bahn,.skalab{grid-template-columns:1fr}.btitel{font-size:7vw}.bthese{font-size:4vw}.bname h3{font-size:4.2vw}.gchip{font-size:3vw}.box p,.begr{font-size:3.6vw}.begr{grid-column:1;columns:1}.qr svg{width:30vw}}
 </style>
 </head>
@@ -219,7 +248,7 @@ body.beamer{overflow:auto;--bg:#3a3a3a;--fg:#ffffff}
     <button class="chip" data-v="3">03 · Abgleich</button>
     <div class="rechts">
       <span class="status" id="bstatus"></span>
-      <button class="chip" id="tbegr">Begründungen zeigen</button>
+      <button class="chip" id="tbegr" hidden>Begründungen zeigen</button>
       <button class="chip" id="freigabe">Praktiken freigeben</button>
     </div>
   </div>
@@ -451,7 +480,7 @@ async function beitreten(){
 }
 
 /* ---------- Beamer ---------- */
-let ANSICHT = 1, ROWS = [], BPHASE = 1;
+let ANSICHT = 1, ROWS = [], BPHASE = 1, OFFEN = null;
 function beamerStart(){
   document.body.classList.add("beamer");
   document.getElementById("beamer").hidden = false;
@@ -477,6 +506,12 @@ function beamerStart(){
     try { await speichern(LEITUNG, "phase", neu, ""); BPHASE = neu; } catch(err){ document.getElementById("bstatus").textContent = "Freigabe hat nicht geklappt"; }
     e.target.disabled = false; zeigeFreigabe();
   });
+  document.getElementById("bahnen").addEventListener("click", e => {
+    if (ANSICHT !== 1) return;
+    const b = e.target.closest(".bahn"); if (!b) return;
+    OFFEN = OFFEN === b.dataset.f ? null : b.dataset.f;
+    baueBahnen(); zeichnen();
+  });
   baueBahnen(); aktualisieren(); setInterval(aktualisieren, 3000);
 }
 function zeigeFreigabe(){
@@ -486,7 +521,7 @@ function zeigeFreigabe(){
 }
 function baueBahnen(){
   const el = document.getElementById("bahnen");
-  document.getElementById("tbegr").hidden = ANSICHT !== 1;
+  document.getElementById("tbegr").hidden = true;
   document.getElementById("brueche").hidden = ANSICHT !== 3;
   document.getElementById("einwaende").hidden = ANSICHT === 2;
   el.classList.remove("zeigbegr");
@@ -499,8 +534,8 @@ function baueBahnen(){
       </div>`).join("");
   } else {
     el.innerHTML = FUNKTIONEN.map((f, i) => `
-      <div class="bahn" style="--c:${f.bg};--t:${f.fg}">
-        <div class="bname"><span class="num">${nn(i+1)}</span><h3>${f.name}</h3></div>
+      <div class="bahn${ANSICHT === 1 ? " klick" : ""}${ANSICHT === 1 && OFFEN === f.id ? " offen" : ""}" data-f="${f.id}" style="--c:${f.bg};--t:${f.fg}">
+        <div class="bname"><span class="num">${nn(i+1)}</span><h3>${f.name}${ANSICHT === 1 ? `<small class="aufzu">${OFFEN === f.id ? "▾ zuklappen" : "▸ Gruppen &amp; Begründungen"}</small>` : ""}</h3></div>
         <div class="spur" id="sp-${f.id}"><div class="linie"></div><div class="mitte"></div></div>
         ${ANSICHT === 1 ? `<div class="begr" id="bg-${f.id}"></div>` : ""}
       </div>`).join("");
@@ -517,7 +552,7 @@ function chipsSetzen(spur, daten, kompakt){
   const vorhanden = new Map([...spur.querySelectorAll(".gchip")].map(c => [c.dataset.g, c]));
   const breite = spur.clientWidth || 800, hoehe = spur.clientHeight || 90;
   const ende = [-1e9, -1e9, -1e9];
-  const tops = [hoehe*0.55 - 34, hoehe*0.55 - 60, hoehe*0.55 + 14].map(Math.round);
+  const tops = [hoehe*0.66 - 40, hoehe*0.66 - 70, hoehe*0.66 + 40].map(Math.round);
   daten.sort((a,b) => a.wert - b.wert).forEach(d => {
     let c = vorhanden.get(d.gruppe);
     if (!c) { c = document.createElement("div"); c.className = "gchip"; c.dataset.g = d.gruppe; c.textContent = d.gruppe; c.style.left = d.wert + "%"; spur.appendChild(c); }
@@ -530,10 +565,39 @@ function chipsSetzen(spur, daten, kompakt){
   });
   vorhanden.forEach(c => c.remove());
 }
+function streuung(spur, w, nurBand){
+  let band = spur.querySelector(".streuung"), punkt = spur.querySelector(".mpunkt");
+  if (!w.length) { if (band) band.remove(); if (punkt) punkt.remove(); return; }
+  const m = mittel(w), sd = Math.sqrt(mittel(w.map(x => (x - m) ** 2)));
+  if (!band) { band = document.createElement("div"); band.className = "streuung"; spur.insertBefore(band, spur.firstChild.nextSibling); }
+  const l = Math.max(0, m - sd), r = Math.min(100, m + sd);
+  band.style.left = l + "%"; band.style.width = Math.max(0, r - l) + "%";
+  band.title = `Streuung (± 1 Standardabweichung): ${Math.round(sd)} Punkte`;
+  if (nurBand) { if (punkt) punkt.remove(); marke(spur, "eins", m); return; }
+  spur.querySelectorAll(".marke").forEach(x => x.remove());
+  if (!punkt) { punkt = document.createElement("div"); punkt.className = "mpunkt"; spur.appendChild(punkt); }
+  punkt.style.left = m + "%"; punkt.title = `Ø ${wortZu(m)} (${w.length} Gruppen)`;
+}
+function chipsStapeln(spur, daten){
+  const vorhanden = new Map([...spur.querySelectorAll(".gchip")].map(c => [c.dataset.g, c]));
+  const breite = spur.clientWidth || 800;
+  const ende = [];
+  daten.sort((a,b) => a.wert - b.wert).forEach(d => {
+    let c = vorhanden.get(d.gruppe);
+    if (!c) { c = document.createElement("div"); c.className = "gchip"; c.dataset.g = d.gruppe; c.textContent = d.gruppe; c.style.left = d.wert + "%"; spur.appendChild(c); }
+    vorhanden.delete(d.gruppe);
+    const x = d.wert / 100 * breite, w = c.offsetWidth || 90;
+    let reihe = ende.findIndex(e => x - w/2 > e + 6); if (reihe < 0) { reihe = ende.length; ende.push(-1e9); }
+    ende[reihe] = x + w/2;
+    c.style.left = d.wert + "%"; c.style.top = `calc(var(--ly) - ${54 + reihe * 30}px)`;
+  });
+  vorhanden.forEach(c => c.remove());
+  return ende.length;
+}
 function punkteSetzen(spur, daten){
   spur.querySelectorAll(".gchip").forEach(c => c.remove());
   const vorhanden = new Map([...spur.querySelectorAll(".punkt")].map(c => [c.dataset.g, c]));
-  const breite = spur.clientWidth || 800, mitte = Math.round((spur.clientHeight || 76) * 0.55) - 10;
+  const breite = spur.clientWidth || 800, mitte = (parseFloat(getComputedStyle(spur).getPropertyValue("--ly")) || 50) - 10;
   const belegt = [];
   daten.sort((a,b) => a.wert - b.wert).forEach(d => {
     let c = vorhanden.get(d.gruppe);
@@ -562,8 +626,15 @@ function zeichnen(){
     FUNKTIONEN.forEach(f => {
       const spur = document.getElementById("sp-"+f.id); if (!spur) return;
       const daten = werte(f.id);
-      chipsSetzen(spur, daten);
-      marke(spur, "eins", daten.length ? mittel(daten.map(d=>d.wert)) : null);
+      const offen = OFFEN === f.id;
+      let zeilen = 0;
+      if (offen) zeilen = chipsStapeln(spur, daten); else spur.querySelectorAll(".gchip").forEach(c => c.remove());
+      const basis = spur.classList.contains("kompakt") ? 80 : 104;
+      const h = offen ? Math.max(basis, 70 + zeilen * 30) : basis;
+      spur.style.height = h + "px";
+      const linieY = offen ? h - 34 : Math.round(h * 0.55);
+      spur.style.setProperty("--ly", linieY + "px");
+      streuung(spur, daten.map(d => d.wert));
       document.getElementById("bg-"+f.id).innerHTML = daten.length
         ? daten.map(d => `<p><b>${esc(d.gruppe)}</b> · ${wortZu(d.wert)}: ${esc(d.begruendung)}</p>`).join("")
         : `<p>Noch keine Begründungen.</p>`;
@@ -572,6 +643,7 @@ function zeichnen(){
     PRAKTIKEN.forEach(p => {
       const spur = document.getElementById("sp-"+p.id); if (!spur) return;
       const daten = werte(p.id);
+      streuung(spur, daten.map(d => d.wert), true);
       punkteSetzen(spur, daten);
       marke(spur, "eins", daten.length ? mittel(daten.map(d=>d.wert)) : null);
     });
