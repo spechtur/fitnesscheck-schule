@@ -178,6 +178,21 @@ body.beamer .fs{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}
 .panel.zeigqr .qrgross{opacity:1;transform:none;pointer-events:auto}
 .panel.zeigqr .zitatkarte{opacity:0;transform:scale(.96);pointer-events:none}
 @media (max-width:899px){.bstart-grid{grid-template-columns:1fr}.qrgross svg{width:70vw}.qrurl{max-width:70vw;font-size:3vw}.zitatkarte blockquote{font-size:5vw}.zitatkarte figcaption{font-size:3vw}#bstart .title{font-size:7vw}#bstart .lead{font-size:4vw}}
+
+/* Abgleich: Fläche (abstrakt) und Umriss (konkret) übereinander */
+body.beamer .kband,body.beamer .kring{top:var(--ly)}
+.kband{position:absolute;height:44px;margin-top:-22px;border-radius:99px;border:3px solid var(--c);background:transparent;transition:left .8s ease,width .8s ease;min-width:44px;transform:translateX(0)}
+.kring{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:4px solid var(--c);background:var(--bg);box-shadow:0 0 0 3px var(--bg);transition:left .8s ease}
+.legende{display:flex;gap:2.4vw;flex-wrap:wrap;font-weight:800;text-transform:uppercase;letter-spacing:.1em;font-size:min(.95vw,1.8vh);opacity:.85;margin:.4vh 0 .8vh}
+.legende span{display:flex;align-items:center;gap:.7em}
+.legende i{display:inline-block;width:2.6em;height:1.1em;border-radius:99px}
+.lg-voll{background:color-mix(in srgb,var(--fg) 40%,transparent);box-shadow:inset 0 0 0 .35em transparent;position:relative}
+.lg-voll::after{content:"";position:absolute;left:50%;top:50%;width:.9em;height:.9em;margin:-.45em 0 0 -.45em;border-radius:50%;background:var(--fg)}
+.lg-ring{border:2px solid var(--fg);position:relative}
+.lg-ring::after{content:"";position:absolute;left:50%;top:50%;width:.6em;height:.6em;margin:-.42em 0 0 -.42em;border-radius:50%;border:2px solid var(--fg)}
+
+#bahnen.abgl .mpunkt::after{content:"Ø abstrakt";position:absolute;bottom:34px;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:min(.9vw,1.7vh);letter-spacing:.06em;color:var(--fg)}
+.kring::after{content:"Ø konkret";position:absolute;top:32px;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:min(.9vw,1.7vh);letter-spacing:.06em;color:var(--fg)}
 @media (max-width:899px){.bkopf,.bahn,.skalab{grid-template-columns:1fr}.btitel{font-size:7vw}.bthese{font-size:4vw}.bname h3{font-size:4.2vw}.gchip{font-size:3vw}.box p,.begr{font-size:3.6vw}.begr{grid-column:1;columns:1}.qr svg{width:30vw}}
 </style>
 </head>
@@ -607,6 +622,7 @@ function baueBahnen(){
   document.getElementById("brueche").hidden = ANSICHT !== 3;
   document.getElementById("einwaende").hidden = ANSICHT === 2;
   el.classList.remove("zeigbegr");
+  el.classList.toggle("abgl", ANSICHT === 3);
   const tb = document.getElementById("tbegr"); tb.classList.remove("aktiv"); tb.textContent = "Begründungen zeigen";
   if (ANSICHT === 2) {
     el.innerHTML = PRAKTIKEN.map(p => `
@@ -615,7 +631,7 @@ function baueBahnen(){
         <div class="spur" id="sp-${p.id}"><div class="linie"></div><div class="mitte"></div></div>
       </div>`).join("");
   } else {
-    el.innerHTML = FUNKTIONEN.map((f, i) => `
+    el.innerHTML = (ANSICHT === 3 ? `<div class="legende"><span><i class="lg-voll"></i>Funktion abstrakt · Ø und Streuung</span><span><i class="lg-ring"></i>Praktiken konkret · Ø und Streuung</span></div>` : "") + FUNKTIONEN.map((f, i) => `
       <div class="bahn${ANSICHT === 1 ? " klick" : ""}${ANSICHT === 1 && OFFEN === f.id ? " offen" : ""}" data-f="${f.id}" style="--c:${f.bg};--t:${f.fg}">
         <div class="bname"><span class="num">${nn(i+1)}</span><h3>${f.name}${ANSICHT === 1 ? `<small class="aufzu">${OFFEN === f.id ? "▾ zuklappen" : "▸ Gruppen &amp; Begründungen"}</small>` : ""}</h3></div>
         <div class="spur" id="sp-${f.id}"><div class="linie"></div><div class="mitte"></div></div>
@@ -659,6 +675,17 @@ function streuung(spur, w, nurBand){
   spur.querySelectorAll(".marke").forEach(x => x.remove());
   if (!punkt) { punkt = document.createElement("div"); punkt.className = "mpunkt"; spur.appendChild(punkt); }
   punkt.style.left = m + "%"; punkt.title = `Ø ${wortZu(m)} (${w.length} Gruppen)`;
+}
+function konkretBand(spur, w){
+  let band = spur.querySelector(".kband"), ring = spur.querySelector(".kring");
+  if (!w.length) { if (band) band.remove(); if (ring) ring.remove(); return; }
+  const m = mittel(w), sd = Math.sqrt(mittel(w.map(x => (x - m) ** 2)));
+  if (!band) { band = document.createElement("div"); band.className = "kband"; spur.appendChild(band); }
+  if (!ring) { ring = document.createElement("div"); ring.className = "kring"; spur.appendChild(ring); }
+  const l = Math.max(0, m - sd), r = Math.min(100, m + sd);
+  band.style.left = l + "%"; band.style.width = Math.max(0, r - l) + "%";
+  band.title = `Praktiken: Streuung ± ${Math.round(sd)} Punkte`;
+  ring.style.left = m + "%"; ring.title = `Praktiken Ø ${wortZu(m)}`;
 }
 function chipsStapeln(spur, daten){
   const vorhanden = new Map([...spur.querySelectorAll(".gchip")].map(c => [c.dataset.g, c]));
@@ -737,8 +764,9 @@ function zeichnen(){
       const abs = werte(f.id).map(d => d.wert);
       const pids = PRAKTIKEN.filter(p => p.f === f.id).map(p => p.id);
       const kon = ROWS.filter(r => pids.includes(r.funktion) && r.wert !== null).map(r => r.wert);
-      marke(spur, "abstrakt", abs.length ? mittel(abs) : null);
-      marke(spur, "konkret", kon.length ? mittel(kon) : null);
+      spur.style.height = "112px"; spur.style.setProperty("--ly", "60px");
+      streuung(spur, abs);
+      konkretBand(spur, kon);
       gruppen.forEach(g => {
         const a = werte(f.id, g)[0];
         const k = ROWS.filter(r => r.gruppe === g && pids.includes(r.funktion) && r.wert !== null).map(r => r.wert);
