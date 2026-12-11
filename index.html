@@ -159,6 +159,25 @@ body.beamer .linie,body.beamer .mitte,body.beamer .marke,body.beamer .streuung,b
 .bahn.offen .begr{display:block}
 .bahn.offen{background:color-mix(in srgb,var(--c) 9%,transparent);border-radius:.6em}
 body.beamer .spur{transition:height .3s ease}
+
+/* Beamer-Startseite */
+body.beamer #leerencode{border-radius:99px;border-width:.14em}
+body.beamer .fs{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}
+.bstart-grid{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:4vw;align-items:center;max-width:min(94vw,120rem);width:100%;margin:0 auto;padding:2vh 0 4vh}
+#bstart .title{font-size:min(4.6vw,9.5vh)}
+#bstart .lead{font-size:min(1.9vw,3.6vh)}
+.panel{position:relative;display:grid;place-items:center;min-height:min(62vh,40vw)}
+.panel>*{grid-area:1/1;transition:opacity .5s ease,transform .5s ease}
+.zitatkarte{margin:0;background:#3a3a3a;color:#fff;border-radius:1.1em;padding:min(3.4vw,6vh) min(3vw,5.5vh);display:flex;flex-direction:column;gap:2.4vh;box-shadow:0 0 0 .14em #2b2b2b;cursor:pointer}
+.zitatkarte blockquote{margin:0;font-weight:800;line-height:1.16;letter-spacing:-.012em;font-size:min(2.45vw,4.6vh);text-wrap:balance}
+.zitatkarte figcaption{font-family:var(--serif);font-style:italic;font-size:min(1.15vw,2.2vh);opacity:.85}
+.qrgross{background:#fff;border-radius:1.1em;padding:2.6vh;text-align:center;color:#1c1c1c;box-shadow:0 0 0 .14em #2b2b2b;cursor:pointer}
+.qrgross svg{display:block;width:min(30vw,54vh);height:auto}
+.qrurl{font-weight:700;font-size:min(1vw,1.8vh);opacity:.6;margin-top:.6vh;word-break:break-all;max-width:min(30vw,54vh)}
+.panel .qrgross{opacity:0;transform:scale(.94);pointer-events:none}
+.panel.zeigqr .qrgross{opacity:1;transform:none;pointer-events:auto}
+.panel.zeigqr .zitatkarte{opacity:0;transform:scale(.96);pointer-events:none}
+@media (max-width:899px){.bstart-grid{grid-template-columns:1fr}.qrgross svg{width:70vw}.qrurl{max-width:70vw;font-size:3vw}.zitatkarte blockquote{font-size:5vw}.zitatkarte figcaption{font-size:3vw}#bstart .title{font-size:7vw}#bstart .lead{font-size:4vw}}
 @media (max-width:899px){.bkopf,.bahn,.skalab{grid-template-columns:1fr}.btitel{font-size:7vw}.bthese{font-size:4vw}.bname h3{font-size:4.2vw}.gchip{font-size:3vw}.box p,.begr{font-size:3.6vw}.begr{grid-column:1;columns:1}.qr svg{width:30vw}}
 </style>
 </head>
@@ -233,6 +252,30 @@ body.beamer .spur{transition:height .3s ease}
 </section>
 
 <!-- ===== Beamer ===== -->
+<section class="screen" id="bstart" hidden>
+  <div class="logo"><span class="ph">ph</span><span class="gr">GR</span></div>
+  <div class="bstart-grid">
+    <div class="stage" style="margin:0">
+      <div class="kicker">Master Schulentwicklung · Kultur der Digitalität &amp; KI</div>
+      <h1 class="title"><span>Mit Fend über die Schule der Zukunft nachdenken</span></h1>
+      <p class="lead">These: KI ist kein neues Leitmedium. KI ist ein Wechsel der Episteme.</p>
+      <div class="zeile" style="margin-top:2.4vh">
+        <button class="btn" id="qrtoggle">QR-Code einblenden</button>
+        <button class="btn alt" id="zurauswertung">Zur Auswertung →</button>
+        <span class="status" id="bstatus0"></span>
+      </div>
+    </div>
+    <div class="panel" id="panel">
+      <figure class="zitatkarte">
+        <div class="bar" style="background:#fff"></div>
+        <blockquote>«Spätestens, wenn Aufgaben vollständig von KI gelöst werden können, müssen Bildungsinstitutionen gänzlich neu über das Lernen und die Rolle von Wissensvermittlung nachdenken.»</blockquote>
+        <figcaption>van Ackeren-Mindl, Klemm &amp; Schmid-Kühn (2024): Schultheoretische Perspektiven, S. 218</figcaption>
+      </figure>
+      <div class="qrgross"><div id="qrgross"></div><div class="kicker" style="opacity:1;margin-top:1.4vh">Scannen und mitmachen</div><div class="qrurl" id="qrurl"></div></div>
+    </div>
+  </div>
+  <div class="farbband"><i style="background:var(--koralle)"></i><i style="background:var(--tuerkis)"></i><i style="background:var(--gelb)"></i><i style="background:var(--violett)"></i></div>
+</section>
 <main class="bw" id="beamer" hidden>
   <div class="bkopf">
     <div>
@@ -248,8 +291,15 @@ body.beamer .spur{transition:height .3s ease}
     <button class="chip" data-v="3">03 · Abgleich</button>
     <div class="rechts">
       <span class="status" id="bstatus"></span>
+      <button class="chip" id="qrzeigen">QR gross</button>
       <button class="chip" id="tbegr" hidden>Begründungen zeigen</button>
       <button class="chip" id="freigabe">Praktiken freigeben</button>
+      <button class="chip" id="leeren">Runde leeren</button>
+      <span id="leerenbox" hidden style="display:inline-flex;gap:8px;align-items:center">
+        <input type="password" id="leerencode" placeholder="Code" autocomplete="off" style="width:8em;padding:.45em .7em;font-size:.95rem">
+        <button class="chip aktiv" id="leerenok">Alles löschen</button>
+        <button class="chip" id="leerenab">Abbrechen</button>
+      </span>
     </div>
   </div>
   <div id="bahnen"></div>
@@ -297,7 +347,7 @@ const SKALA = `<div class="skala"><span>bleibt<br>unangetastet</span><span>brauc
 
 const params = new URLSearchParams(location.search);
 const RUNDE = (params.get("r") || "mase26").slice(0, 40);
-const ISTBEAMER = params.get("ansicht") === "beamer";
+const ISTBEAMER = !(params.has("mitmachen") || params.get("ansicht") === "gruppe");
 
 function wortZu(w){ return w <= 15 ? "bleibt unangetastet" : w <= 40 ? "bleibt, mit kleinen Anpassungen" : w <= 60 ? "braucht Anpassung" : w <= 85 ? "erübrigt sich weitgehend" : "erübrigt sich"; }
 function satzZu(f, w){
@@ -483,11 +533,25 @@ async function beitreten(){
 let ANSICHT = 1, ROWS = [], BPHASE = 1, OFFEN = null;
 function beamerStart(){
   document.body.classList.add("beamer");
-  document.getElementById("beamer").hidden = false;
-  farbe("#3a3a3a", "#ffffff");
+  const zeigeStart = an => {
+    document.getElementById("bstart").hidden = !an;
+    document.getElementById("beamer").hidden = an;
+    document.body.classList.toggle("beamer", !an);
+    if (an) farbe("#c7d200", "#2b2b2b"); else farbe("#3a3a3a", "#ffffff");
+  };
+  const panel = document.getElementById("panel"), qt = document.getElementById("qrtoggle");
+  const setzeQR = an => { panel.classList.toggle("zeigqr", an); qt.textContent = an ? "Zitat zeigen" : "QR-Code einblenden"; };
+  qt.addEventListener("click", e => { e.target.blur(); setzeQR(!panel.classList.contains("zeigqr")); });
+  panel.addEventListener("click", () => setzeQR(!panel.classList.contains("zeigqr")));
+  document.addEventListener("keydown", e => { if (!document.getElementById("bstart").hidden && (e.key === " " || e.key === "q" || e.key === "Q")) { e.preventDefault(); setzeQR(!panel.classList.contains("zeigqr")); } });
+  document.getElementById("zurauswertung").addEventListener("click", e => { e.target.blur(); zeigeStart(false); });
+  document.getElementById("qrzeigen").addEventListener("click", e => { e.target.blur(); setzeQR(true); zeigeStart(true); });
+  zeigeStart(params.get("ansicht") !== "beamer");
   document.getElementById("rundeanz").textContent = RUNDE;
-  const join = location.origin + location.pathname + (RUNDE !== "mase26" ? "?r=" + encodeURIComponent(RUNDE) : "");
-  try { const q = qrcode(0, "M"); q.addData(join); q.make(); document.getElementById("qrcode").innerHTML = q.createSvgTag({cellSize: 4, margin: 0, scalable: true}); } catch(e){}
+  const join = location.origin + location.pathname + "?mitmachen" + (RUNDE !== "mase26" ? "&r=" + encodeURIComponent(RUNDE) : "");
+  document.getElementById("qrurl").textContent = join.replace(/^https?:\/\//, "");
+  try { const q = qrcode(0, "M"); q.addData(join); q.make(); const svg = q.createSvgTag({cellSize: 4, margin: 0, scalable: true});
+        document.getElementById("qrcode").innerHTML = svg; document.getElementById("qrgross").innerHTML = svg; } catch(e){}
   document.querySelectorAll(".btabs [data-v]").forEach(b => b.addEventListener("click", () => {
     b.blur(); ANSICHT = +b.dataset.v;
     document.querySelectorAll(".btabs [data-v]").forEach(x => x.classList.toggle("aktiv", x === b));
@@ -512,6 +576,24 @@ function beamerStart(){
     OFFEN = OFFEN === b.dataset.f ? null : b.dataset.f;
     baueBahnen(); zeichnen();
   });
+  const lb = document.getElementById("leerenbox"), lc = document.getElementById("leerencode"), lbtn = document.getElementById("leeren");
+  lbtn.addEventListener("click", () => { lbtn.hidden = true; lb.hidden = false; lc.value = ""; lc.focus(); });
+  document.getElementById("leerenab").addEventListener("click", () => { lb.hidden = true; lbtn.hidden = false; });
+  const leeren = async () => {
+    const st = document.getElementById("bstatus");
+    try {
+      const r = await fetch(SB_URL + "/rest/v1/rpc/triage_reset", {method: "POST", headers: H, body: JSON.stringify({p_runde: RUNDE, p_code: lc.value})});
+      if (!r.ok) { window.STATUSHALT = Date.now() + 6000; st.textContent = "Falscher Code – nichts gelöscht"; lc.select(); return; }
+      const n = await r.json();
+      ROWS = []; OFFEN = null; BPHASE = 1; zeigeFreigabe();
+      document.getElementById("bahnen").querySelectorAll(".gchip,.punkt,.marke,.streuung,.mpunkt").forEach(x => x.remove());
+      baueBahnen(); zeichnen();
+      window.STATUSHALT = Date.now() + 8000; st.textContent = `Runde geleert (${n} Einträge gelöscht)`;
+      lb.hidden = true; lbtn.hidden = false;
+    } catch(e) { st.textContent = "Löschen hat nicht geklappt"; }
+  };
+  document.getElementById("leerenok").addEventListener("click", leeren);
+  lc.addEventListener("keydown", e => { if (e.key === "Enter") leeren(); });
   baueBahnen(); aktualisieren(); setInterval(aktualisieren, 3000);
 }
 function zeigeFreigabe(){
@@ -620,7 +702,8 @@ function marke(spur, cls, wert){
 }
 function zeichnen(){
   const gruppen = [...new Set(ROWS.map(r => r.gruppe))];
-  document.getElementById("bstatus").textContent = gruppen.length ? `${gruppen.length} Gruppe${gruppen.length>1?"n":""} dabei` : "Warten auf die erste Gruppe …";
+  document.getElementById("bstatus0").textContent = gruppen.length ? `${gruppen.length} Gruppe${gruppen.length>1?"n":""} dabei` : "";
+  if (Date.now() > (window.STATUSHALT || 0)) document.getElementById("bstatus").textContent = gruppen.length ? `${gruppen.length} Gruppe${gruppen.length>1?"n":""} dabei` : "Warten auf die erste Gruppe …";
   const werte = (fid, g) => ROWS.filter(r => r.funktion === fid && r.wert !== null && (!g || r.gruppe === g));
   if (ANSICHT === 1) {
     FUNKTIONEN.forEach(f => {
